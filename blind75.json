@@ -1,0 +1,131 @@
+{
+  "title": "Blind 75",
+  "subtitle": "The classic 75-problem set · a loadable sample plan",
+  "sections": [
+    {
+      "name": "Array",
+      "problems": [
+        ["Two Sum", "E"],
+        ["Best Time to Buy and Sell Stock", "E"],
+        ["Contains Duplicate", "E"],
+        ["Product of Array Except Self", "M"],
+        ["Maximum Subarray", "M"],
+        ["Maximum Product Subarray", "M"],
+        ["Find Minimum in Rotated Sorted Array", "M"],
+        ["Search in Rotated Sorted Array", "M"],
+        ["3Sum", "M"],
+        ["Container With Most Water", "M"]
+      ]
+    },
+    {
+      "name": "Binary",
+      "problems": [
+        ["Sum of Two Integers", "M"],
+        ["Number of 1 Bits", "E"],
+        ["Counting Bits", "E"],
+        ["Missing Number", "E"],
+        ["Reverse Bits", "E"]
+      ]
+    },
+    {
+      "name": "Dynamic Programming",
+      "problems": [
+        ["Climbing Stairs", "E"],
+        ["Coin Change", "M"],
+        ["Longest Increasing Subsequence", "M"],
+        ["Longest Common Subsequence", "M"],
+        ["Word Break", "M"],
+        ["Combination Sum", "M"],
+        ["House Robber", "M"],
+        ["House Robber II", "M"],
+        ["Decode Ways", "M"],
+        ["Unique Paths", "M"],
+        ["Jump Game", "M"]
+      ]
+    },
+    {
+      "name": "Graph",
+      "problems": [
+        ["Clone Graph", "M"],
+        ["Course Schedule", "M"],
+        ["Pacific Atlantic Water Flow", "M"],
+        ["Number of Islands", "M"],
+        ["Longest Consecutive Sequence", "M"],
+        ["Alien Dictionary", "H"],
+        ["Graph Valid Tree", "M"],
+        ["Number of Connected Components in an Undirected Graph", "M"]
+      ]
+    },
+    {
+      "name": "Interval",
+      "problems": [
+        ["Insert Interval", "M"],
+        ["Merge Intervals", "M"],
+        ["Non-overlapping Intervals", "M"],
+        ["Meeting Rooms", "E"],
+        ["Meeting Rooms II", "M"]
+      ]
+    },
+    {
+      "name": "Linked List",
+      "problems": [
+        ["Reverse Linked List", "E"],
+        ["Linked List Cycle", "E"],
+        ["Merge Two Sorted Lists", "E"],
+        ["Merge k Sorted Lists", "H"],
+        ["Remove Nth Node From End of List", "M"],
+        ["Reorder List", "M"]
+      ]
+    },
+    {
+      "name": "Matrix",
+      "problems": [
+        ["Set Matrix Zeroes", "M"],
+        ["Spiral Matrix", "M"],
+        ["Rotate Image", "M"],
+        ["Word Search", "M"]
+      ]
+    },
+    {
+      "name": "String",
+      "problems": [
+        ["Longest Substring Without Repeating Characters", "M"],
+        ["Longest Repeating Character Replacement", "M"],
+        ["Minimum Window Substring", "H"],
+        ["Valid Anagram", "E"],
+        ["Group Anagrams", "M"],
+        ["Valid Parentheses", "E"],
+        ["Valid Palindrome", "E"],
+        ["Longest Palindromic Substring", "M"],
+        ["Palindromic Substrings", "M"],
+        ["Encode and Decode Strings", "M"]
+      ]
+    },
+    {
+      "name": "Tree",
+      "problems": [
+        ["Maximum Depth of Binary Tree", "E"],
+        ["Same Tree", "E"],
+        ["Invert Binary Tree", "E"],
+        ["Binary Tree Maximum Path Sum", "H"],
+        ["Binary Tree Level Order Traversal", "M"],
+        ["Serialize and Deserialize Binary Tree", "H"],
+        ["Subtree of Another Tree", "E"],
+        ["Construct Binary Tree from Preorder and Inorder Traversal", "M"],
+        ["Validate Binary Search Tree", "M"],
+        ["Kth Smallest Element in a BST", "M"],
+        ["Lowest Common Ancestor of a BST", "M"],
+        ["Implement Trie (Prefix Tree)", "M"],
+        ["Add and Search Word", "M"],
+        ["Word Search II", "H"]
+      ]
+    },
+    {
+      "name": "Heap",
+      "problems": [
+        ["Top K Frequent Elements", "M"],
+        ["Find Median from Data Stream", "H"]
+      ]
+    }
+  ]
+}

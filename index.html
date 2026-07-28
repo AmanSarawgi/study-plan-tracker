@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coverage · study-plan tracker</title>
+<style>
+  :root{
+    --canvas:#ECEFF3; --card:#FFFFFF; --ink:#161A20; --muted:#6A7480;
+    --line:#E1E6EC; --line-soft:#EDF0F4;
+    --accent:#0F7A5A; --accent-deep:#0A5A42; --accent-soft:#E3F1EB;
+    --easy:#0F7A5A; --medium:#B5760C; --hard:#B23A45; --stretch:#6D54E0;
+    --pip-empty:#DDE3EA;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--canvas);color:var(--ink);font-family:var(--sans);
+    line-height:1.5;-webkit-font-smoothing:antialiased;padding:0 16px 80px}
+  .wrap{max-width:880px;margin:0 auto}
+  a{color:var(--accent-deep)}
+
+  header.top{padding:30px 0 18px;display:flex;flex-wrap:wrap;gap:16px;
+    align-items:flex-end;justify-content:space-between}
+  h1{font-size:24px;font-weight:760;letter-spacing:-.02em;margin:0}
+  .sub{color:var(--muted);font-size:13.5px;margin-top:3px}
+  .stats{display:flex;gap:22px}
+  .stat .n{font-family:var(--mono);font-size:24px;font-weight:680;line-height:1}
+  .stat .l{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--muted);margin-top:5px}
+  .stat .n.green{color:var(--accent)}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:18px 18px 8px;box-shadow:0 1px 2px rgba(20,30,40,.03)}
+  .panel h2{font-size:11px;font-family:var(--mono);letter-spacing:.1em;
+    text-transform:uppercase;color:var(--muted);margin:0 0 4px;font-weight:600}
+  .panel .hint{font-size:12.5px;color:var(--muted);margin:0 0 14px}
+
+  .cov{display:grid;grid-template-columns:1fr 1fr;gap:10px 26px}
+  @media(max-width:620px){.cov{grid-template-columns:1fr}}
+  .cov-row{display:flex;flex-direction:column;gap:5px;padding-bottom:9px}
+  .cov-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .cov-name{font-size:13px;font-weight:560}
+  .cov-name.met{color:var(--accent-deep)}
+  .cov-count{font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .cov-count .done{color:var(--accent);font-weight:680}
+  .pips{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+  .pip{height:7px;flex:1 1 6px;min-width:6px;border-radius:3px;background:var(--pip-empty);
+    transition:background .25s ease}
+  .pip.on{background:var(--accent)}
+  .pip.over{background:var(--accent-deep)}
+  .check{color:var(--accent);font-size:12px}
+
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+  .controls.plan{margin-top:22px}
+  .btn{font-family:var(--mono);font-size:12px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);padding:7px 12px;border-radius:9px;
+    cursor:pointer;letter-spacing:.02em}
+  .btn:hover{border-color:#C9D1DA;background:#F7F9FB}
+  .btn.danger:hover{border-color:var(--hard);color:var(--hard)}
+  .spacer{flex:1}
+  .toggle{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);
+    cursor:pointer;user-select:none}
+  .toggle input{accent-color:var(--accent);width:15px;height:15px}
+
+  .paste{margin:0 0 14px;display:none}
+  .paste.show{display:block}
+  .paste textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:10px;
+    padding:11px;font-family:var(--mono);font-size:12px;background:#FBFCFD;color:var(--ink);resize:vertical}
+  .paste textarea:focus{outline:none;border-color:var(--accent)}
+  .paste .prow{display:flex;gap:8px;margin-top:8px}
+
+  details.doc{margin:12px 0 0;font-size:12.5px;color:var(--muted)}
+  details.doc summary{cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:.04em}
+  details.doc pre{background:#F5F7F9;border:1px solid var(--line-soft);border-radius:9px;
+    padding:11px;overflow:auto;font-size:11.5px;color:var(--ink)}
+
+  .sec{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    margin-bottom:12px;overflow:hidden;box-shadow:0 1px 2px rgba(20,30,40,.03)}
+  .sec-head{display:flex;align-items:center;gap:13px;padding:15px 17px;cursor:pointer}
+  .sec-num{font-family:var(--mono);font-size:11px;font-weight:680;color:var(--accent);
+    letter-spacing:.06em;background:var(--accent-soft);padding:4px 8px;border-radius:7px;white-space:nowrap}
+  .sec-title{font-weight:620;font-size:15px;flex:1;letter-spacing:-.01em}
+  .sec-prog{font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .sec-prog.full{color:var(--accent)}
+  .chev{color:var(--muted);transition:transform .2s ease;font-size:13px}
+  .sec.collapsed .chev{transform:rotate(-90deg)}
+  .sec.collapsed .sec-body{display:none}
+  .sec-body{padding:2px 17px 16px;border-top:1px solid var(--line-soft)}
+  .sec-focus{font-size:12.5px;color:var(--ink);background:#F4F7FA;border:1px solid var(--line-soft);
+    border-radius:9px;padding:9px 11px;margin:12px 0 2px;line-height:1.45}
+
+  .item{display:flex;align-items:flex-start;gap:11px;padding:7px 0;border-bottom:1px solid var(--line-soft)}
+  .item:last-child{border-bottom:none}
+  .cb{appearance:none;-webkit-appearance:none;min-width:19px;height:19px;margin-top:1px;
+    border:1.7px solid #C2CAD4;border-radius:6px;cursor:pointer;position:relative;background:var(--card);transition:.15s}
+  .cb:checked{background:var(--accent);border-color:var(--accent)}
+  .cb:checked::after{content:"";position:absolute;left:5.5px;top:2px;width:5px;height:9px;
+    border:solid #fff;border-width:0 2.2px 2.2px 0;transform:rotate(42deg)}
+  .item-main{flex:1;min-width:0}
+  .item-row1{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+  .nm{font-size:13.5px;font-weight:520}
+  .item.done .nm{text-decoration:line-through;color:var(--muted);text-decoration-thickness:1px}
+  .tag{font-family:var(--mono);font-size:9.5px;font-weight:640;letter-spacing:.03em;
+    padding:2px 6px;border-radius:5px;text-transform:uppercase;line-height:1.3}
+  .t-easy{color:var(--easy);background:#E4F1EB}
+  .t-medium{color:var(--medium);background:#F6ECD9}
+  .t-hard{color:var(--hard);background:#F6E1E3}
+  .t-stretch{color:var(--stretch);background:#EAE6FB}
+  .t-opt{color:var(--muted);background:#EEF1F4}
+  .pat{font-family:var(--mono);font-size:10px;color:var(--muted)}
+  .item-tools{display:flex;align-items:center;gap:8px;margin-top:2px;flex-wrap:wrap}
+  .notebtn{background:none;border:none;color:var(--muted);cursor:pointer;
+    font-family:var(--mono);font-size:10.5px;padding:0;letter-spacing:.03em}
+  .notebtn:hover{color:var(--accent)}
+  .notebtn.has{color:var(--accent)}
+  .mv{font-family:var(--mono);font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:4px}
+  .mv select{font-family:var(--mono);font-size:10.5px;color:var(--ink);
+    border:1px solid var(--line);border-radius:6px;padding:2px 4px;background:var(--card);cursor:pointer;max-width:150px}
+  .note{margin-top:7px;width:100%}
+  .note textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;
+    font-family:var(--sans);font-size:12.5px;color:var(--ink);resize:vertical;min-height:46px;background:#FBFCFD}
+  .note textarea:focus{outline:none;border-color:var(--accent)}
+  .hidden{display:none}
+
+  .secnotes{margin-top:16px}
+  .secnotes label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);display:block;margin-bottom:5px}
+  .secnotes textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;
+    font-family:var(--sans);font-size:13px;resize:vertical;min-height:52px;background:#FBFCFD;color:var(--ink)}
+  .secnotes textarea:focus{outline:none;border-color:var(--accent)}
+
+  .saved{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;font-family:var(--mono);font-size:11px;padding:7px 13px;border-radius:8px;
+    opacity:0;transition:.25s;pointer-events:none;letter-spacing:.04em}
+  .saved.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{color:var(--muted);font-size:11.5px;text-align:center;margin-top:26px;font-family:var(--mono);letter-spacing:.02em}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 id="planTitle">Study Plan</h1>
+      <div class="sub" id="planSub"></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n green" id="stCore">0</div><div class="l">Solved</div></div>
+      <div class="stat"><div class="n" id="stPat">0/0</div><div class="l">Patterns covered</div></div>
+    </div>
+  </header>
+
+  <section class="panel">
+    <h2>Coverage</h2>
+    <p class="hint">Each pip is one problem you need in that pattern. A pattern is "covered" when its pips fill &mdash; a half-empty row is your next gap, whatever order you work in.</p>
+    <div class="cov" id="cov"></div>
+  </section>
+
+  <div class="controls plan">
+    <button class="btn" id="loadFileBtn">Load plan file</button>
+    <button class="btn" id="pasteBtn">Paste plan</button>
+    <input type="file" id="planFile" accept="application/json" class="hidden">
+    <button class="btn" id="sampleBtn">Load sample (Top 150)</button>
+  </div>
+
+  <div class="paste" id="pastePanel">
+    <textarea id="pasteArea" placeholder='Paste a plan JSON here, then Load. See the format below.'></textarea>
+    <div class="prow">
+      <button class="btn" id="pasteLoad">Load pasted plan</button>
+      <button class="btn" id="pasteCancel">Cancel</button>
+    </div>
+    <details class="doc">
+      <summary>plan format</summary>
+      <pre>{
+  "title": "My Plan",
+  "subtitle": "optional tagline",
+  "targets": { "Arrays": 5 },        // optional; auto-derived if omitted
+  "sections": [
+    {
+      "name": "Arrays",
+      "focus": "optional note shown atop the section",
+      "problems": [
+        { "name": "Two Sum", "difficulty": "E", "tier": "core", "pattern": "Arrays" },
+        ["Trapping Rain Water", "H"]   // shorthand: [name, difficulty]
+      ]
+    }
+  ]
+}
+
+difficulty: E | M | H   ·   tier: core | stretch | opt (default: opt for H, else core)
+pattern defaults to the section name. Coverage groups by pattern.</pre>
+    </details>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="expandAll">Expand all</button>
+    <button class="btn" id="collapseAll">Collapse all</button>
+    <label class="toggle"><input type="checkbox" id="hideDone"> Hide solved</label>
+    <span class="spacer"></span>
+    <button class="btn" id="export">Export progress</button>
+    <button class="btn" id="importBtn">Import</button>
+    <input type="file" id="importFile" accept="application/json" class="hidden">
+    <button class="btn danger" id="reset">Clear progress</button>
+  </div>
+
+  <div id="sections"></div>
+  <footer>Progress saves in this browser, separately per plan. Export a backup now and then.</footer>
+</div>
+
+<div class="saved" id="saved">saved</div>
+
+<script>
+/* =========================================================================
+   Coverage — a generic, data-driven study-plan tracker.
+   Load any plan as JSON; progress persists per-plan in localStorage.
+   ========================================================================= */
+
+/* ---------- built-in sample: LeetCode Top Interview 150 ---------- */
+const DEFAULT_PLAN = {
+  title:"LeetCode Top Interview 150",
+  subtitle:"Coverage over count · the built-in sample plan",
+  sections:[
+    {name:"Array / String",problems:[
+      ["Merge Sorted Array","E"],["Remove Element","E"],["Remove Duplicates from Sorted Array","E"],
+      ["Remove Duplicates from Sorted Array II","M"],["Majority Element","E"],["Rotate Array","M"],
+      ["Best Time to Buy and Sell Stock","E"],["Best Time to Buy and Sell Stock II","M"],["Jump Game","M"],
+      ["Jump Game II","M"],["H-Index","M"],["Insert Delete GetRandom O(1)","M"],
+      ["Product of Array Except Self","M"],["Gas Station","M"],["Candy","H"],["Trapping Rain Water","H"],
+      ["Roman to Integer","E"],["Integer to Roman","M"],["Length of Last Word","E"],
+      ["Longest Common Prefix","E"],["Reverse Words in a String","M"],["Zigzag Conversion","M"],
+      ["Find the Index of the First Occurrence in a String","E"],["Text Justification","H"]]},
+    {name:"Two Pointers",problems:[
+      ["Valid Palindrome","E"],["Is Subsequence","E"],["Two Sum II - Input Array Is Sorted","M"],
+      ["Container With Most Water","M"],["3Sum","M"]]},
+    {name:"Sliding Window",problems:[
+      ["Minimum Size Subarray Sum","M"],["Longest Substring Without Repeating Characters","M"],
+      ["Substring with Concatenation of All Words","H"],["Minimum Window Substring","H"]]},
+    {name:"Matrix",problems:[
+      ["Valid Sudoku","M"],["Spiral Matrix","M"],["Rotate Image","M"],["Set Matrix Zeroes","M"],["Game of Life","M"]]},
+    {name:"Hashmap",problems:[
+      ["Ransom Note","E"],["Isomorphic Strings","E"],["Word Pattern","E"],["Valid Anagram","E"],
+      ["Group Anagrams","M"],["Two Sum","E"],["Happy Number","E"],["Contains Duplicate II","E"],
+      ["Longest Consecutive Sequence","M"]]},
+    {name:"Intervals",problems:[
+      ["Summary Ranges","E"],["Merge Intervals","M"],["Insert Interval","M"],
+      ["Minimum Number of Arrows to Burst Balloons","M"]]},
+    {name:"Stack",problems:[
+      ["Valid Parentheses","E"],["Simplify Path","M"],["Min Stack","M"],
+      ["Evaluate Reverse Polish Notation","M"],["Basic Calculator","H"]]},
+    {name:"Linked List",problems:[
+      ["Linked List Cycle","E"],["Add Two Numbers","M"],["Merge Two Sorted Lists","E"],
+      ["Copy List with Random Pointer","M"],["Reverse Linked List II","M"],["Reverse Nodes in k-Group","H"],
+      ["Remove Nth Node From End of List","M"],["Remove Duplicates from Sorted List II","M"],
+      ["Rotate List","M"],["Partition List","M"],["LRU Cache","M"]]},
+    {name:"Binary Tree General",problems:[
+      ["Maximum Depth of Binary Tree","E"],["Same Tree","E"],["Invert Binary Tree","E"],["Symmetric Tree","E"],
+      ["Construct Binary Tree from Preorder and Inorder Traversal","M"],
+      ["Construct Binary Tree from Inorder and Postorder Traversal","M"],
+      ["Populating Next Right Pointers in Each Node II","M"],["Flatten Binary Tree to Linked List","M"],
+      ["Path Sum","E"],["Sum Root to Leaf Numbers","M"],["Binary Tree Maximum Path Sum","H"],
+      ["Binary Search Tree Iterator","M"],["Count Complete Tree Nodes","E"],
+      ["Lowest Common Ancestor of a Binary Tree","M"]]},
+    {name:"Binary Tree BFS",problems:[
+      ["Binary Tree Right Side View","M"],["Average of Levels in Binary Tree","E"],
+      ["Binary Tree Level Order Traversal","M"],["Binary Tree Zigzag Level Order Traversal","M"]]},
+    {name:"Binary Search Tree",problems:[
+      ["Minimum Absolute Difference in BST","E"],["Kth Smallest Element in a BST","M"],
+      ["Validate Binary Search Tree","M"]]},
+    {name:"Graph General",problems:[
+      ["Number of Islands","M"],["Surrounded Regions","M"],["Clone Graph","M"],["Evaluate Division","M"],
+      ["Course Schedule","M"],["Course Schedule II","M"]]},
+    {name:"Graph BFS",problems:[
+      ["Snakes and Ladders","M"],["Minimum Genetic Mutation","M"],["Word Ladder","H"]]},
+    {name:"Trie",problems:[
+      ["Implement Trie (Prefix Tree)","M"],["Design Add and Search Words Data Structure","M"],["Word Search II","H"]]},
+    {name:"Backtracking",problems:[
+      ["Letter Combinations of a Phone Number","M"],["Combinations","M"],["Permutations","M"],
+      ["Combination Sum","M"],["N-Queens II","H"],["Generate Parentheses","M"],["Word Search","M"]]},
+    {name:"Divide & Conquer",problems:[
+      ["Convert Sorted Array to Binary Search Tree","E"],["Sort List","M"],["Construct Quad Tree","M"],
+      ["Merge k Sorted Lists","H"]]},
+    {name:"Kadane's Algorithm",problems:[
+      ["Maximum Subarray","M"],["Maximum Sum Circular Subarray","M"]]},
+    {name:"Binary Search",problems:[
+      ["Search Insert Position","E"],["Search a 2D Matrix","M"],["Find Peak Element","M"],
+      ["Search in Rotated Sorted Array","M"],["Find First and Last Position of Element in Sorted Array","M"],
+      ["Find Minimum in Rotated Sorted Array","M"],["Median of Two Sorted Arrays","H"]]},
+    {name:"Heap",problems:[
+      ["Kth Largest Element in an Array","M"],["IPO","H"],["Find K Pairs with Smallest Sums","M"],
+      ["Find Median from Data Stream","H"]]},
+    {name:"Bit Manipulation",problems:[
+      ["Add Binary","E"],["Reverse Bits","E"],["Number of 1 Bits","E"],["Single Number","E"],
+      ["Single Number II","M"],["Bitwise AND of Numbers Range","M"]]},
+    {name:"Math",problems:[
+      ["Palindrome Number","E"],["Plus One","E"],["Factorial Trailing Zeroes","M"],["Sqrt(x)","E"],
+      ["Pow(x, n)","M"],["Max Points on a Line","H"]]},
+    {name:"1D DP",problems:[
+      ["Climbing Stairs","E"],["House Robber","M"],["Word Break","M"],["Coin Change","M"],
+      ["Longest Increasing Subsequence","M"]]},
+    {name:"Multidimensional DP",problems:[
+      ["Triangle","M"],["Minimum Path Sum","M"],["Unique Paths II","M"],["Longest Palindromic Substring","M"],
+      ["Interleaving String","M"],["Edit Distance","M"],["Best Time to Buy and Sell Stock III","H"],
+      ["Best Time to Buy and Sell Stock IV","H"],["Maximal Square","M"]]}
+  ]
+};
+
+/* ---------- helpers ---------- */
+const slug=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"x";
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- normalize a raw plan into internal shape ---------- */
+function normalize(raw){
+  const plan={
+    title: raw.title || "Study Plan",
+    subtitle: raw.subtitle || "",
+    sections: (raw.sections||[]).map((s,i)=>({
+      name: s.name || ("Section "+(i+1)),
+      focus: s.focus || "",
+      problems: (s.problems||[]).map(p=>{
+        if(Array.isArray(p)) p={name:p[0], difficulty:p[1]};
+        let d=String(p.difficulty||p.d||"M").toUpperCase().charAt(0);
+        if(!["E","M","H"].includes(d)) d="M";
+        return {
+          name: p.name || "Untitled",
+          d,
+          tier: p.tier || (d==="H"?"opt":"core"),
+          pattern: p.pattern || s.name || ("Section "+(i+1))
+        };
+      })
+    }))
+  };
+  // stable ids
+  const used={};
+  plan.sections.forEach((s,si)=>s.problems.forEach(p=>{
+    let base=slug(p.name), id=base, k=2;
+    while(used[id]){ id=base+"-"+k; k++; }
+    used[id]=true; p.id=id; p.defSec=si;
+  }));
+  // flat list + lookup
+  plan.all=[]; plan.byId={};
+  plan.sections.forEach(s=>s.problems.forEach(p=>{plan.all.push(p); plan.byId[p.id]=p;}));
+  // patterns in first-appearance order
+  const seen=new Set(); plan.patterns=[];
+  plan.all.forEach(p=>{ if(!seen.has(p.pattern)){seen.add(p.pattern); plan.patterns.push(p.pattern);} });
+  // targets: explicit or auto (# of non-opt in pattern, fallback to total)
+  plan.targets={};
+  plan.patterns.forEach(pat=>{
+    if(raw.targets && raw.targets[pat]!=null){ plan.targets[pat]=raw.targets[pat]; return; }
+    const inPat=plan.all.filter(p=>p.pattern===pat);
+    const core=inPat.filter(p=>p.tier!=="opt").length;
+    plan.targets[pat]= core>0 ? core : inPat.length;
+  });
+  return plan;
+}
+
+/* ---------- state / storage (per plan) ---------- */
+const CUSTOM_KEY="coverage-custom-plan";
+const BLANK=()=>({done:{},notes:{},sectionOverride:{},sectionNotes:{},notesOpen:{},collapsed:{}});
+let PLAN=null, PROGRESS_KEY=null, state=BLANK(), saveTimer=null;
+
+function loadProgress(){
+  state=BLANK();
+  try{
+    const raw=localStorage.getItem(PROGRESS_KEY);
+    if(raw){ const s=JSON.parse(raw); state=Object.assign(BLANK(),s);
+      for(const k in state) if(state[k]==null) state[k]={}; }
+  }catch(e){}
+}
+function saveProgress(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{ try{ localStorage.setItem(PROGRESS_KEY,JSON.stringify(state)); flashSaved(); }catch(e){} },250);
+}
+let flashTimer=null;
+function flashSaved(){
+  const el=document.getElementById("saved");
+  el.classList.add("show"); clearTimeout(flashTimer);
+  flashTimer=setTimeout(()=>el.classList.remove("show"),900);
+}
+
+function effSec(p){ return state.sectionOverride[p.id]!=null ? state.sectionOverride[p.id] : p.defSec; }
+
+/* ---------- coverage ---------- */
+function renderCoverage(){
+  const c={}; PLAN.patterns.forEach(p=>c[p]=0);
+  PLAN.all.forEach(p=>{ if(state.done[p.id]) c[p.pattern]++; });
+  let covered=0;
+  const html=PLAN.patterns.map(pat=>{
+    const done=c[pat], tgt=PLAN.targets[pat], met=done>=tgt; if(met)covered++;
+    const pips=[]; for(let i=0;i<tgt;i++) pips.push(`<div class="pip ${i<done?(done>tgt?'over':'on'):''}"></div>`);
+    const extra=done>tgt?` <span class="check">+${done-tgt}</span>`:(met?` <span class="check">&#10003;</span>`:"");
+    return `<div class="cov-row">
+      <div class="cov-top">
+        <span class="cov-name ${met?'met':''}">${esc(pat)}</span>
+        <span class="cov-count"><span class="done">${done}</span>/${tgt}${extra}</span>
+      </div>
+      <div class="pips">${pips.join("")}</div>
+    </div>`;
+  }).join("");
+  document.getElementById("cov").innerHTML=html;
+  document.getElementById("stCore").textContent=Object.values(state.done).filter(Boolean).length;
+  document.getElementById("stPat").textContent=covered+"/"+PLAN.patterns.length;
+}
+
+/* ---------- sections ---------- */
+function diffTag(d){ const m={E:["t-easy","Easy"],M:["t-medium","Med"],H:["t-hard","Hard"]}[d]; return `<span class="tag ${m[0]}">${m[1]}</span>`; }
+function tierTag(t){ if(t==="stretch")return `<span class="tag t-stretch">stretch</span>`; if(t==="opt")return `<span class="tag t-opt">optional</span>`; return ""; }
+
+function problemHTML(p){
+  const done=!!state.done[p.id], note=state.notes[p.id]||"", open=!!state.notesOpen[p.id];
+  const sel=PLAN.sections.map((s,i)=>`<option value="${i}" ${effSec(p)===i?'selected':''}>${i+1} · ${esc(s.name)}</option>`).join("");
+  return `<div class="item ${done?'done':''}" data-id="${p.id}">
+    <input type="checkbox" class="cb" data-check="${p.id}" ${done?'checked':''}>
+    <div class="item-main">
+      <div class="item-row1"><span class="nm">${esc(p.name)}</span>${diffTag(p.d)}${tierTag(p.tier)}<span class="pat">${esc(p.pattern)}</span></div>
+      <div class="item-tools">
+        <button class="notebtn ${note?'has':''}" data-note="${p.id}">${note?'note &#9998;':'+ note'}</button>
+        <span class="mv">move <select data-move="${p.id}">${sel}</select></span>
+      </div>
+      <div class="note ${open?'':'hidden'}">
+        <textarea data-notearea="${p.id}" placeholder="Notes, approach, what tripped you up…">${esc(note)}</textarea>
+      </div>
+    </div>
+  </div>`;
+}
+
+function sectionHTML(sec,idx){
+  const probs=[];
+  PLAN.all.forEach(p=>{ if(effSec(p)===idx) probs.push(p); });
+  const hideDone=document.getElementById("hideDone").checked;
+  const total=probs.length, done=probs.filter(p=>state.done[p.id]).length;
+  const visible=probs.filter(p=>!(hideDone&&state.done[p.id]));
+
+  let body="";
+  if(sec.focus) body+=`<div class="sec-focus">${esc(sec.focus)}</div>`;
+  body+= visible.length ? visible.map(problemHTML).join("")
+                        : `<div class="sec-focus" style="margin-bottom:10px">All clear here &#127881;</div>`;
+  const snote=state.sectionNotes[idx]||"";
+  body+=`<div class="secnotes"><label>Section notes</label>
+    <textarea data-secnote="${idx}" placeholder="Notes, adjustments, what to carry over…">${esc(snote)}</textarea></div>`;
+
+  const collapsed=!!state.collapsed[idx], full=total>0&&done>=total;
+  return `<div class="sec ${collapsed?'collapsed':''}" data-sec="${idx}">
+    <div class="sec-head" data-head="${idx}">
+      <span class="sec-num">${idx+1}</span>
+      <span class="sec-title">${esc(sec.name)}</span>
+      <span class="sec-prog ${full?'full':''}">${done}/${total}</span>
+      <span class="chev">&#9662;</span>
+    </div>
+    <div class="sec-body">${body}</div>
+  </div>`;
+}
+function renderSections(){ document.getElementById("sections").innerHTML=PLAN.sections.map(sectionHTML).join(""); }
+function render(){ renderCoverage(); renderSections(); }
+
+/* ---------- apply a plan ---------- */
+function applyPlan(raw,{persist}={}){
+  PLAN=normalize(raw);
+  PROGRESS_KEY="coverage-progress:"+slug(PLAN.title);
+  loadProgress();
+  if(persist){ try{ localStorage.setItem(CUSTOM_KEY,JSON.stringify(raw)); }catch(e){} }
+  if(Object.keys(state.collapsed).length===0){ PLAN.sections.forEach((s,i)=>{ if(i!==0) state.collapsed[i]=true; }); }
+  document.getElementById("planTitle").textContent=PLAN.title;
+  document.getElementById("planSub").textContent=PLAN.subtitle;
+  render();
+}
+function validPlan(o){ return o && Array.isArray(o.sections) && o.sections.some(s=>Array.isArray(s.problems)&&s.problems.length); }
+
+/* ---------- events ---------- */
+document.addEventListener("change",e=>{
+  const cb=e.target.closest("[data-check]");
+  if(cb){ state.done[cb.dataset.check]=cb.checked; saveProgress(); render(); return; }
+  const mv=e.target.closest("[data-move]");
+  if(mv){ const id=mv.dataset.move, s=+mv.value;
+    if(s===PLAN.byId[id].defSec) delete state.sectionOverride[id]; else state.sectionOverride[id]=s;
+    saveProgress(); render(); return; }
+  if(e.target.id==="hideDone"){ renderSections(); }
+});
+document.addEventListener("click",e=>{
+  const nb=e.target.closest("[data-note]");
+  if(nb){ const id=nb.dataset.note; state.notesOpen[id]=!state.notesOpen[id]; saveProgress(); renderSections();
+    if(state.notesOpen[id]){ const ta=document.querySelector(`[data-notearea="${id}"]`); if(ta)ta.focus(); } return; }
+  const head=e.target.closest("[data-head]");
+  if(head){ const i=+head.dataset.head; state.collapsed[i]=!state.collapsed[i]; saveProgress();
+    head.parentElement.classList.toggle("collapsed"); return; }
+});
+document.addEventListener("input",e=>{
+  const na=e.target.closest("[data-notearea]");
+  if(na){ state.notes[na.dataset.notearea]=na.value; saveProgress(); return; }
+  const sn=e.target.closest("[data-secnote]");
+  if(sn){ state.sectionNotes[+sn.dataset.secnote]=sn.value; saveProgress(); return; }
+});
+document.getElementById("expandAll").onclick=()=>{PLAN.sections.forEach((s,i)=>state.collapsed[i]=false);saveProgress();renderSections();};
+document.getElementById("collapseAll").onclick=()=>{PLAN.sections.forEach((s,i)=>state.collapsed[i]=true);saveProgress();renderSections();};
+document.getElementById("reset").onclick=()=>{
+  if(!confirm("Clear all progress and notes for THIS plan? Can't be undone.")) return;
+  state=BLANK(); saveProgress(); render();
+};
+
+/* progress export / import */
+document.getElementById("export").onclick=()=>{
+  const blob=new Blob([JSON.stringify({plan:PLAN.title,state},null,2)],{type:"application/json"});
+  const a=document.createElement("a"), d=new Date().toISOString().slice(0,10);
+  a.href=URL.createObjectURL(blob); a.download="progress-"+slug(PLAN.title)+"-"+d+".json";
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+};
+document.getElementById("importBtn").onclick=()=>document.getElementById("importFile").click();
+document.getElementById("importFile").onchange=e=>{
+  const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{ try{ let o=JSON.parse(r.result); if(o.state) o=o.state;
+    state=Object.assign(BLANK(),o); for(const k in state) if(state[k]==null) state[k]={};
+    saveProgress(); render(); alert("Progress imported."); }
+    catch(err){ alert("Couldn't read that file — expected a progress backup exported from here."); } };
+  r.readAsText(f); e.target.value="";
+};
+
+/* plan loading */
+document.getElementById("loadFileBtn").onclick=()=>document.getElementById("planFile").click();
+document.getElementById("planFile").onchange=e=>{
+  const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{ try{ const o=JSON.parse(r.result);
+    if(!validPlan(o)) return alert("That JSON doesn't look like a plan (need a sections array with problems).");
+    applyPlan(o,{persist:true}); }
+    catch(err){ alert("Couldn't parse that JSON."); } };
+  r.readAsText(f); e.target.value="";
+};
+const pastePanel=document.getElementById("pastePanel");
+document.getElementById("pasteBtn").onclick=()=>pastePanel.classList.toggle("show");
+document.getElementById("pasteCancel").onclick=()=>pastePanel.classList.remove("show");
+document.getElementById("pasteLoad").onclick=()=>{
+  try{ const o=JSON.parse(document.getElementById("pasteArea").value);
+    if(!validPlan(o)) return alert("That JSON doesn't look like a plan (need a sections array with problems).");
+    applyPlan(o,{persist:true}); pastePanel.classList.remove("show"); }
+  catch(err){ alert("Couldn't parse that JSON."); }
+};
+document.getElementById("sampleBtn").onclick=()=>{
+  try{ localStorage.removeItem(CUSTOM_KEY); }catch(e){}
+  applyPlan(DEFAULT_PLAN,{persist:false});
+};
+
+/* ---------- boot ---------- */
+(function(){
+  let raw=null;
+  try{ const c=localStorage.getItem(CUSTOM_KEY); if(c){ const o=JSON.parse(c); if(validPlan(o)) raw=o; } }catch(e){}
+  applyPlan(raw||DEFAULT_PLAN,{persist:false});
+})();
+</script>
+</html>
